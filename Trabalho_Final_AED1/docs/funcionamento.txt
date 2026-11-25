@@ -1,0 +1,83 @@
+EXPLICACAO DO CODIGO - CADASTRO E ABERTURA DE CHAMADOS
+======================================================
+
+1. VISAO GERAL
+--------------
+O programa implementa duas partes: cadastro de instalacoes e equipes, e abertura/organizacao de chamados pendentes. Foi escrito em C. Os menus ficam em src/main.c; as ABBs e filas ficam em modulos separados.
+
+Arquivos principais:
+- include/modelos.h: entidades, tipos e estados.
+- src/abb_instalacoes.c: ABB indexada pela UC.
+- src/abb_equipes.c: ABB indexada pelo nome da equipe.
+- src/chamados.c: abertura e filas por urgencia.
+- src/main.c: menus, leitura e validacao de dados.
+- Makefile: regras para compilar e remover o executavel.
+
+2. ENTIDADES E PONTEIROS
+------------------------
+Instalacao guarda UC, titular, tipo, status e chamado_ativo. Equipe guarda nome, tipo, status e chamado_em_atendimento. Chamado guarda UC, tipo de problema, urgencia, equipe responsavel, status e ponteiros anterior/proximo.
+
+Uma Instalacao e uma Equipe sao alocadas uma vez e guardadas na ABB por ponteiro. Um Chamado e alocado uma vez e, nesta fase, e guardado em exatamente uma fila de urgencia. A instalacao mantem um ponteiro para esse mesmo chamado para indicar que ja existe chamado ativo. Nao ha copia da entidade.
+
+3. ARVORES BINARIAS DE BUSCA
+----------------------------
+Cada no de ABB guarda um ponteiro para a entidade e dois ponteiros para filhos. Chaves menores ficam a esquerda e maiores a direita. Instalacoes usam UC; equipes usam nome comparado com strcmp.
+
+Busca e insercao seguem um caminho da raiz ate um no ou folha. A listagem usa percurso em ordem: esquerda, no, direita. Remocao trata no sem filhos, com um filho e com dois filhos; no caso de dois filhos, o menor da subarvore direita substitui o removido.
+
+O custo das operacoes e O(h), sendo h a altura da arvore. ABB simples nao se balanceia: em ordem ruim de insercao pode chegar a O(n); equilibrada, fica perto de O(log n).
+
+4. CADASTRO DE INSTALACOES
+--------------------------
+O menu permite cadastrar, consultar pela UC, atualizar titular/tipo, remover, listar todas, listar por tipo/status e contar as que estao sem energia.
+
+A UC e unica e nao pode ser alterada, pois e a chave da ABB. Instalacoes novas comecam COM_ENERGIA e com chamado_ativo NULL. A remocao e recusada quando ha chamado ativo associado. O status da instalacao agora muda para SEM_ENERGIA ao abrir um chamado.
+
+5. CADASTRO DE EQUIPES
+----------------------
+Permite cadastrar equipe com nome unico e tipo Linha viva ou Rede, buscar por nome, listar em ordem alfabetica e remover. Toda equipe comeca DISPONIVEL e com chamado_em_atendimento NULL. A remocao e bloqueada se a equipe estiver atendendo. A equipe ainda nao e usada para despacho nesta fase.
+
+6. ABERTURA DO CHAMADO
+----------------------
+No menu Chamados, a opcao Abrir pede primeiro a UC e depois o tipo do problema. central_abrir_chamado executa as etapas:
+
+a) Valida o tipo do chamado.
+b) Busca a instalacao pela UC na ABB.
+c) Se nao encontrar a instalacao, devolve erro sem alterar dados.
+d) Se chamado_ativo nao for NULL, recusa a nova abertura para evitar duplicatas.
+e) Aloca um unico no Chamado, preenche UC, tipo, urgencia, status ABERTO e equipe_responsavel vazia.
+f) Insere o no no final da fila de sua urgencia.
+g) Guarda o ponteiro do chamado em Instalacao.chamado_ativo e muda o status da instalacao para SEM_ENERGIA.
+
+Se nao houver memoria para alocar o chamado, a funcao retorna erro e nao altera status nem ponteiro da instalacao.
+
+7. REGRA DE URGENCIA E FILAS
+----------------------------
+A urgencia e calculada no momento da abertura:
+- Fio caido recebe urgencia 1 (risco a vida), independente do tipo da instalacao.
+- Qualquer outro chamado de instalacao do tipo Servico essencial recebe urgencia 2.
+- Os demais recebem urgencia 3.
+
+CentralChamados guarda tres filas duplamente encadeadas, uma para cada nivel. Cada fila mantem inicio e fim. Inserir ao fim custa O(1), portanto chamados com a mesma urgencia mantem ordem de chegada. A consulta do proximo verifica os inicios na ordem 1, 2, 3 e retorna o primeiro chamado disponivel. A listagem percorre as filas nessa mesma ordem e, dentro delas, do mais antigo ao mais recente.
+
+Os elos anterior e proximo fazem parte do proprio no Chamado. Isso prepara o reaproveitamento do mesmo no quando for movido para atendimento e depois para o historico, sem copiar a entidade.
+
+8. CONSULTAS DE CHAMADOS
+------------------------
+O menu mostra o proximo chamado a ser atendido e lista todos os pendentes, exibindo UC, tipo e urgencia. Neste momento nao ha despacho nem cancelamento; esses recursos serao adicionados em etapas posteriores.
+
+9. LIBERACAO DE MEMORIA
+-----------------------
+Ao sair, central_chamados_liberar percorre as tres filas, encontra cada instalacao pela UC, limpa chamado_ativo e libera cada no Chamado. Depois, as funcoes de liberar as ABBs liberam suas entidades e nos. Os chamados sao liberados antes das instalacoes para que seus UCs ainda possam ser usados na busca.
+
+10. ALTERACOES FEITAS NESTA ETAPA
+---------------------------------
+- include/modelos.h: adicionados os tipos de chamado, urgencia, status e os campos da entidade Chamado. Os ponteiros chamados ja previstos em Instalacao e Equipe passam a apontar para essa definicao.
+- include/chamados.h e src/chamados.c: novo modulo com tres filas, calculo de urgencia, abertura sem duplicatas, consulta do proximo, listagem e liberacao.
+- src/main.c: incluido menu Chamados com abertura, consulta do proximo e listagem pendente; a finalizacao libera primeiro os chamados. A leitura de entrada tambem identifica EOF e encerra os menus sem repetir indefinidamente.
+- Makefile: incluido src/chamados.c e o cabecalho correspondente na regra de compilacao.
+- README.md: atualizado com a segunda etapa, estruturas, regras e recursos ainda pendentes.
+
+11. O QUE AINDA NAO FOI IMPLEMENTADO
+------------------------------------
+Cancelamento, equipes disponiveis por tipo, despacho, conclusao do atendimento, navegacao no historico, consultas estrategicas, gerador de dados ficticios e verificacao com Valgrind. O enunciado tambem deixa a compatibilidade entre tipo de equipe e tipo de chamado para definicao do grupo.
