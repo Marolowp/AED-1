@@ -25,7 +25,7 @@ Elem dequeue(Fila *fila);
 void front(Fila *fila);
 void clear(Fila *fila);
 void print(Fila *fila);
-void maior(Fila *fila);
+float maior(Fila *fila);
 void separarParesImpares(Fila *original, Fila *pares, Fila *impares);
 void remover(Fila *fila, int valor);
 void intercalar(Fila *fila1, Fila *fila2, Fila *resultado);
@@ -33,5 +33,16 @@ int gerarSenha(Fila *fila);
 int chamarSenha(Fila *fila);
 int consultarSenha(Fila *fila);
 
+FilaCliente *criarFilaCliente();
+
+void enqueueCliente(FilaCliente *fila, Cliente cliente);
+Cliente dequeueCliente(FilaCliente *fila);
+
+void frontCliente(FilaCliente *fila);
+int emptyCliente(FilaCliente *fila);
+int sizeCliente(FilaCliente *fila);
+
+void clearCliente(FilaCliente *fila);
+void printCliente(FilaCliente *fila);
 
 #endif

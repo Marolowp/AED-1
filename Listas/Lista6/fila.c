@@ -124,7 +124,7 @@ void print(Fila *fila) {
     printf("\n");
 }
 
-void maior(Fila *fila){
+float maior(Fila *fila){
     Fila auxiliar;
     Elem elem;
     float maior;
@@ -255,3 +255,102 @@ int consultarSenha(Fila *fila) {
 
     return (int)elem.valor;
 }
+
+FilaCliente *criarFilaCliente() {
+    FilaCliente *fila = malloc(sizeof(FilaCliente));
+
+    if (fila == NULL) {
+        return NULL;
+    }
+
+    fila->inicio = NULL;
+    fila->fim = NULL;
+    fila->quantidade = 0;
+
+    return fila;
+}
+
+int emptyCliente(FilaCliente *fila) {
+    return fila->quantidade == 0;
+}
+
+int sizeCliente(FilaCliente *fila) {
+    return fila->quantidade;
+}
+
+void enqueueCliente(FilaCliente *fila, Cliente cliente) {
+    NodoCliente *novo = malloc(sizeof(NodoCliente));
+
+    if (novo == NULL) {
+        return;
+    }
+
+    novo->cliente = cliente;
+    novo->prox = NULL;
+
+    if (emptyCliente(fila)) {
+        fila->inicio = novo;
+    } else {
+        fila->fim->prox = novo;
+    }
+
+    fila->fim = novo;
+    fila->quantidade++;
+}
+
+Cliente dequeueCliente(FilaCliente *fila) {
+    Cliente cliente = {0, ""};
+
+    if (emptyCliente(fila)) {
+        return cliente;
+    }
+
+    NodoCliente *aux = fila->inicio;
+
+    cliente = aux->cliente;
+
+    fila->inicio = aux->prox;
+
+    if (fila->inicio == NULL) {
+        fila->fim = NULL;
+    }
+
+    free(aux);
+
+    fila->quantidade--;
+
+    return cliente;
+}
+void frontCliente(FilaCliente *fila) {
+    if (emptyCliente(fila)) {
+        printf("Nao existem pacientes aguardando!\n");
+        return;
+    }
+
+    printf("Numero: %d | Nome: %s\n",
+           fila->inicio->cliente.numero,
+           fila->inicio->cliente.nome);
+}
+void printCliente(FilaCliente *fila) {
+    NodoCliente *atual = fila->inicio;
+
+    if (emptyCliente(fila)) {
+        printf("Fila vazia!\n");
+        return;
+    }
+
+    while (atual != NULL) {
+        printf("Numero: %d | Nome: %s\n",
+               atual->cliente.numero,
+               atual->cliente.nome);
+
+        atual = atual->prox;
+    }
+}
+
+void clearCliente(FilaCliente *fila) {
+    while (!emptyCliente(fila)) {
+        dequeueCliente(fila);
+    }
+}
+
